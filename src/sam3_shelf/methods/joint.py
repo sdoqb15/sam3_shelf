@@ -50,3 +50,10 @@ class SupervisedJoint(TeacherProtectedJoint):
     """Same trainable scope and losses, without teacher/unknown exemptions."""
 
     needs_teacher = False
+
+    def configure(self,model,config):
+        scope=config.get('trainable_scope','joint')
+        if scope=='joint':return super().configure(model,config)
+        if scope!='mask_decoder':raise ValueError('Unsupported supervised training scope')
+        from ..model import configure_mask_decoder
+        return model,configure_mask_decoder(model)

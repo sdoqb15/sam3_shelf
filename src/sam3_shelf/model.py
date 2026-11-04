@@ -37,6 +37,11 @@ def configure_joint(model):
     return configure_modules(model, names, expected_parameters=24_529_462)
 
 
+def configure_mask_decoder(model):
+    """Keep detector, scoring, box and presence paths frozen."""
+    return configure_modules(model,('mask_decoder.',),expected_parameters=2_298_881)
+
+
 def configure_modules(model, prefixes, expected_parameters=None):
     """Reusable scope helper for new method plugins; no implicit LoRA injection."""
     import torch

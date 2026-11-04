@@ -18,6 +18,18 @@ from .geometry import (
 )
 
 
+def restrict_match_candidates(cost,scores,minimum_score,num_gt):
+    """Training-only gate; preserve a feasible assignment when too few scores pass."""
+    if not 0<=minimum_score<=1:raise ValueError('Invalid matching score gate')
+    if num_gt>len(scores):raise ValueError('More GT than queries')
+    eligible=scores.detach().float()>minimum_score
+    fallback=int(eligible.sum())<num_gt
+    if fallback:
+        eligible=eligible.clone();eligible[torch.topk(scores.detach().float(),num_gt).indices]=True
+    gated=cost.clone();gated[~eligible]=gated[~eligible]+1e6
+    return gated,eligible,fallback
+
+
 def focal_with_unknown(z, positive, ignored, ng, positive_quality=None):
     target = torch.zeros_like(z)
     target[positive] = 1
@@ -61,12 +73,18 @@ def joint_loss(output, targets, teacher, c):
     assert 0 < ng <= len(pm)
     low = F.interpolate(gt[:, None], size=pm.shape[-2:], mode="area")[:, 0]
     gb = torch.stack([target_box(m) for m in gt])
+    match_eligible=len(pm);match_fallback=False
     with torch.no_grad():
         points = torch.randperm(pm.shape[-2] * pm.shape[-1], device=device)[:4096]
         (cb, cd) = sampled_cost(pm, low, points)
         cost = mask_first_cost(
             cb, cd, z.sigmoid(), torch.cdist(boxes, gb, p=1), generalized_iou(boxes, gb)
         )
+        minimum_score=c.get('matching_policy',{}).get('eligible_score_min')
+        if minimum_score is not None:
+            scores=(output.pred_logits[0].detach().sigmoid()*output.presence_logits[0].detach().sigmoid()).float()
+            cost,eligible,match_fallback=restrict_match_candidates(cost,scores,minimum_score,ng)
+            match_eligible=int(eligible.sum())
         (qi, gi) = linear_sum_assignment(cost.cpu().numpy())
     qi = torch.as_tensor(qi, device=device)
     gi = torch.as_tensor(gi, device=device)
@@ -162,5 +180,7 @@ def joint_loss(output, targets, teacher, c):
             automatic_negative_queries=len(z) - ng - len(ignored),
             teacher_loss=float(keep.detach()),
             positive_quality_mean=float(quality.mean()) if quality is not None else 1.0,
+            matching_eligible_queries=match_eligible,
+            matching_gate_fallback=int(match_fallback),
         ),
     )
