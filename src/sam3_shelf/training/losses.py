@@ -18,7 +18,7 @@ from .geometry import (
 )
 
 
-def focal_with_unknown(z, positive, ignored, ng):
+def focal_with_unknown(z, positive, ignored, ng, positive_quality=None):
     target = torch.zeros_like(z)
     target[positive] = 1
     active = torch.ones_like(z, dtype=torch.bool)
@@ -27,10 +27,28 @@ def focal_with_unknown(z, positive, ignored, ng):
     prob = z.sigmoid()
     pt = prob * target + (1 - prob) * (1 - target)
     alpha = 0.25 * target + 0.75 * (1 - target)
-    loss = (
+    per_query = (
         alpha * (1 - pt).square() * F.binary_cross_entropy_with_logits(z, target, reduction="none")
-    )[active].sum() / max(ng, 1)
-    return loss
+    )
+    if positive_quality is not None:
+        quality=positive_quality.detach().to(z).clamp(0,1)
+        # Quality Focal Loss on assigned positives only. Preserve old negatives,
+        # alpha and normalization; q=1 recovers the original positive focal loss.
+        per_query[positive]=0.25*(prob[positive]-quality).abs().square()*F.binary_cross_entropy_with_logits(
+            z[positive],quality,reduction='none')
+    return per_query[active].sum() / max(ng, 1)
+
+
+@torch.no_grad()
+def matched_mask_quality(mask_logits, targets):
+    """Detached min(coverage,purity), using deployment's sigmoid/resize/mask0.5."""
+    native=F.interpolate(mask_logits.detach().sigmoid()[None],size=targets.shape[-2:],
+        mode='bilinear',align_corners=False)[0]>.5
+    truth=targets>.5
+    inter=(native&truth).flatten(1).sum(1).float()
+    coverage=inter/truth.flatten(1).sum(1).clamp_min(1)
+    purity=inter/native.flatten(1).sum(1).clamp_min(1)
+    return torch.minimum(coverage,purity)
 
 
 def joint_loss(output, targets, teacher, c):
@@ -112,7 +130,10 @@ def joint_loss(output, targets, teacher, c):
                 if is_protected:
                     protected_q.extend(sq.tolist())
                     protected_t.extend(tq.tolist())
-    focal = focal_with_unknown(z, qi, ignored, ng)
+    classification=c.get('classification_target','binary')
+    if classification not in ('binary','mask_quality'):raise ValueError('Unsupported classification target')
+    quality=matched_mask_quality(output.pred_masks[0,qi],gt[gi]) if classification=='mask_quality' else None
+    focal = focal_with_unknown(z, qi, ignored, ng,quality)
     loss = 2 * bce + 2 * dl + 2 * focal + lp + ln + 5 * box + 2 * giou + presence
     keep = z.sum() * 0
     if protected_q:
@@ -140,5 +161,6 @@ def joint_loss(output, targets, teacher, c):
             unknown_matched=len(ignored) - len(protected_q),
             automatic_negative_queries=len(z) - ng - len(ignored),
             teacher_loss=float(keep.detach()),
+            positive_quality_mean=float(quality.mean()) if quality is not None else 1.0,
         ),
     )
