@@ -63,7 +63,7 @@ def matched_mask_quality(mask_logits, targets):
     return torch.minimum(coverage,purity)
 
 
-def joint_loss(output, targets, teacher, c):
+def joint_loss(output, targets, teacher, c, teacher_guard_targets=None):
     pm = output.pred_masks[0].float()
     z = output.pred_logits[0].float()
     boxes = output.pred_boxes[0].float()
@@ -100,6 +100,9 @@ def joint_loss(output, targets, teacher, c):
     protected_q = []
     protected_t = []
     if len(teacher["class_logits"]):
+        # Conditional concepts may have known other-class GT outside the positive
+        # set. Such instances must never receive an unknown-object teacher anchor.
+        guard_gt=gt if teacher_guard_targets is None else torch.stack([m.to(device) for m in teacher_guard_targets])
         soft = teacher["mask_logits"].to(device).float().sigmoid()
         protected = teacher["protected"].to(device).bool()
         with torch.no_grad():
@@ -126,7 +129,7 @@ def joint_loss(output, targets, teacher, c):
                     > 0.5
                 )
                 with torch.autocast(device_type=device.type, enabled=False):
-                    inter = gt.flatten(1).float() @ native.flatten(1).float().T
+                    inter = guard_gt.flatten(1).float() @ native.flatten(1).float().T
                 candidate_limit = c["teacher_policy"].get(
                     "max_union_gt_intersection_over_teacher_area", 0.02
                 )
@@ -134,7 +137,7 @@ def joint_loss(output, targets, teacher, c):
                     "max_teacher_intersection_over_each_gt_area", 0.02
                 )
                 safe = (inter.sum(0) / native.sum((1, 2)).clamp(min=1) <= candidate_limit) & (
-                    inter / gt.sum((1, 2))[:, None].clamp(min=1) <= gt_limit
+                    inter / guard_gt.sum((1, 2))[:, None].clamp(min=1) <= gt_limit
                 ).all(0)
                 candidates = candidates[safe]
                 overlap = overlap[:, safe]
