@@ -19,6 +19,18 @@
       "revision": "69a8e44f3e6e8f1cd9197f7ae730e73c9ff358a6",
       "step": 6094,
       "weights_sha256": "4150ffbe2d33e0cc7e8cd3e8972df0567af693a42462a46d7ba8d32506c5f0a8"
+    },
+    "p-9141": {
+      "repo_id": "sdoqb15/sam3-shelf-p-9141",
+      "revision": "69b60d54b2faa20f87cd8e726cd35dcc2a83fb3b",
+      "step": 9141,
+      "weights_sha256": "67fa21cb2742081d13bda70f200cb207d94a43ba88040296cbe9392669199adb"
+    },
+    "aux-d0-2770": {
+      "repo_id": "sdoqb15/sam3-shelf-aux-d0-2770",
+      "revision": "7271f6bd41c54c1c829ca2f24ef0e2e6b6408a6f",
+      "step": 2770,
+      "weights_sha256": "6d6ddc7d5b60d5c835c181185d3607a6d430afffe27545f97bddbf7f307558d5"
     }
   },
   "private_dataset": {

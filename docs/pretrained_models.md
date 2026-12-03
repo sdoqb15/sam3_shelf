@@ -55,3 +55,21 @@ fully negative training examples.
 
 Weights retain the upstream SAM License supplied in their HF repositories.
 The code license remains undecided; no new code-license grant is implied.
+
+## P and AUX checkpoints / P 与 AUX 权重
+
+| Model | Hugging Face | Role |
+|---|---|---|
+| P · 9,141 步 | [sdoqb15/sam3-shelf-p-9141](https://huggingface.co/sdoqb15/sam3-shelf-p-9141) | Historical P baseline |
+| AUX-D0 · 2,770 步 | [sdoqb15/sam3-shelf-aux-d0-2770](https://huggingface.co/sdoqb15/sam3-shelf-aux-d0-2770) | Direct-update P reproduction, RAW BEST |
+| AUX-L0 · 6,094 步 | [sdoqb15/sam3-shelf-aux-l0-6094](https://huggingface.co/sdoqb15/sam3-shelf-aux-l0-6094) | Merged Light-style LoRA, RAW BEST |
+
+All three use the existing inference command and the fixed shelf prompt.
+L0 has the highest three-group RAW mean among the eight AUX arms at its
+selected checkpoint (96.31%). Stacked-scene actual recall is 88/97 for L0
+and D0, and 89/97 for historical P. Stacked scenes were used for checkpoint
+selection. The L0 adapter is already merged into a standard SAM3 model.
+
+```bash
+python scripts/download_models.py --model aux-l0-6094 --output checkpoints/aux-l0-6094
+```
