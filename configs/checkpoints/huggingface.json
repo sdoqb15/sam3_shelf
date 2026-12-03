@@ -38,5 +38,14 @@
     "repo_type": "dataset",
     "revision": "31222db7e31f875fcac3eb48a83ee58bd2ae2462",
     "private": true
+  },
+  "private_snapshots": {
+    "p-aux-v1": {
+      "repo_id": "sdoqb15/sam3-shelf-data",
+      "repo_type": "dataset",
+      "private": true,
+      "revision": "fda6b2a766eac3b4203e2bedc08822e5eefdf57d",
+      "subdirectory": "snapshots/p-aux-v1"
+    }
   }
 }

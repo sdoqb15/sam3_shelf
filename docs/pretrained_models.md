@@ -73,3 +73,19 @@ selection. The L0 adapter is already merged into a standard SAM3 model.
 ```bash
 python scripts/download_models.py --model aux-l0-6094 --output checkpoints/aux-l0-6094
 ```
+
+## P/AUX private data snapshot
+
+The [P/AUX private snapshot](https://huggingface.co/datasets/sdoqb15/sam3-shelf-data/tree/fda6b2a766eac3b4203e2bedc08822e5eefdf57d/snapshots/p-aux-v1)
+adds 8,310 training singles, 162 training multi-product images, and the relevant
+evaluation manifests. Authorized users can download the snapshot with its
+pinned revision.
+
+```bash
+hf download sdoqb15/sam3-shelf-data --repo-type dataset \
+  --revision fda6b2a766eac3b4203e2bedc08822e5eefdf57d \
+  --include 'snapshots/p-aux-v1/**' --local-dir data/p-aux
+cd data/p-aux/snapshots/p-aux-v1
+sha256sum -c SHA256SUMS
+for archive in shards/*.tar; do tar -xf "$archive"; done
+```
