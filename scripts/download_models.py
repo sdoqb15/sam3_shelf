@@ -51,7 +51,8 @@ def download(name, destination):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--model", choices=("c7a", "d2-2261"), required=True)
+    registry = json.loads((ROOT / "configs/checkpoints/huggingface.json").read_text())
+    p.add_argument("--model", choices=tuple(registry["models"]), required=True)
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
     download(args.model, args.output)

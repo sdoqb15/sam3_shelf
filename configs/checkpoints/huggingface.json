@@ -13,6 +13,12 @@
       "revision": "7b6c222eba814e8079d115af1fe5731d36a75a37",
       "step": 2261,
       "weights_sha256": "fef9906a67ed8fe3c93e402a7345e7318ad1b32c6081dc4828fb32feee7c5fb0"
+    },
+    "aux-l0-6094": {
+      "repo_id": "sdoqb15/sam3-shelf-aux-l0-6094",
+      "revision": "69a8e44f3e6e8f1cd9197f7ae730e73c9ff358a6",
+      "step": 6094,
+      "weights_sha256": "4150ffbe2d33e0cc7e8cd3e8972df0567af693a42462a46d7ba8d32506c5f0a8"
     }
   },
   "private_dataset": {
